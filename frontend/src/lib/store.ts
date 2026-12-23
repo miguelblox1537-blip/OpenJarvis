@@ -292,8 +292,8 @@ export const useAppStore = create<AppState>((set, get) => {
     settings: loadSettings(),
 
     commandPaletteOpen: false,
-    sidebarOpen: true,
-    systemPanelOpen: true,
+    sidebarOpen: window.matchMedia?.('(min-width: 768px)').matches ?? true,
+    systemPanelOpen: window.matchMedia?.('(min-width: 768px)').matches ?? true,
 
     optInEnabled: localStorage.getItem(OPTIN_KEY) === 'true',
     optInDisplayName: localStorage.getItem(OPTIN_NAME_KEY) || '',
