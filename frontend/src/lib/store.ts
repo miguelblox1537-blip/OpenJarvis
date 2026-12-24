@@ -36,6 +36,7 @@ export interface AgentEvent {
 
 const CONVERSATIONS_KEY = 'openjarvis-conversations';
 const SETTINGS_KEY = 'openjarvis-settings';
+const VOICE_DEFAULT_KEY = 'openjarvis-voice-default-applied';
 const OPTIN_KEY = 'openjarvis-optin';
 const OPTIN_NAME_KEY = 'openjarvis-display-name';
 const OPTIN_EMAIL_KEY = 'openjarvis-email';
@@ -123,14 +124,24 @@ function loadSettings(): Settings {
     temperature: 0.7,
     maxTokens: 4096,
     speechEnabled: false,
-    voiceOutputEnabled: false,
-    voiceAutoplay: false,
+    voiceOutputEnabled: true,
+    voiceAutoplay: true,
     timeZone: '',
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
+    // Settings saved before voice replies became the default hold the old "off"
+    // values. Switch them on once; turning voice off afterwards still sticks.
+    const applyVoiceDefault = !localStorage.getItem(VOICE_DEFAULT_KEY);
+    localStorage.setItem(VOICE_DEFAULT_KEY, 'true');
     if (!raw) return defaults;
-    return { ...defaults, ...JSON.parse(raw) };
+    const settings: Settings = { ...defaults, ...JSON.parse(raw) };
+    if (applyVoiceDefault) {
+      settings.voiceOutputEnabled = true;
+      settings.voiceAutoplay = true;
+      saveSettings(settings);
+    }
+    return settings;
   } catch {
     return defaults;
   }
@@ -292,8 +303,8 @@ export const useAppStore = create<AppState>((set, get) => {
     settings: loadSettings(),
 
     commandPaletteOpen: false,
-    sidebarOpen: window.matchMedia?.('(min-width: 768px)').matches ?? true,
-    systemPanelOpen: window.matchMedia?.('(min-width: 768px)').matches ?? true,
+    sidebarOpen: globalThis.matchMedia?.('(min-width: 768px)').matches ?? true,
+    systemPanelOpen: globalThis.matchMedia?.('(min-width: 768px)').matches ?? true,
 
     optInEnabled: localStorage.getItem(OPTIN_KEY) === 'true',
     optInDisplayName: localStorage.getItem(OPTIN_NAME_KEY) || '',
