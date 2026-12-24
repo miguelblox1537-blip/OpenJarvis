@@ -71,6 +71,11 @@ COPY --from=builder /usr/local /usr/local
 COPY --from=builder /app /app
 WORKDIR /app
 
+# Render's dockerCommand replaces ENTRYPOINT as well as CMD, so `serve ...` from
+# render.yaml is executed directly. Provide it as a command that calls jarvis.
+RUN printf '#!/bin/sh\nexec jarvis serve "$@"\n' > /usr/local/bin/serve && \
+    chmod +x /usr/local/bin/serve
+
 # Run as an unprivileged user — the server needs no root privileges, so dropping
 # them limits the blast radius of a compromise (#565). The app writes only to
 # $HOME (config/cache/state), which is owned by this user.
