@@ -180,6 +180,28 @@ def test_health_falls_back_to_models(respx_mock) -> None:
     engine.close()
 
 
+def test_hosted_endpoint_without_key_is_not_healthy(respx_mock, monkeypatch) -> None:
+    """The hosted model list is public, but chat needs a key."""
+    monkeypatch.delenv("NIM_HOST", raising=False)
+    monkeypatch.delenv("NIM_API_KEY", raising=False)
+    engine = NIMEngine()
+
+    assert engine.health() is False
+    assert not respx_mock.calls
+    engine.close()
+
+
+def test_hosted_endpoint_with_key_is_probed(respx_mock, monkeypatch) -> None:
+    monkeypatch.delenv("NIM_HOST", raising=False)
+    monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
+    host = NIMEngine._default_host
+    respx_mock.get(f"{host}/v1/health/ready").mock(return_value=httpx.Response(200))
+    engine = NIMEngine()
+
+    assert engine.health() is True
+    engine.close()
+
+
 class TestCloudReporting:
     """Whether NIM declares itself a cloud engine.
 

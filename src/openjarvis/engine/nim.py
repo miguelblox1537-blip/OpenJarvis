@@ -287,6 +287,10 @@ class NIMEngine(InferenceEngine):
         return [m["id"] for m in data.get("data", [])]
 
     def health(self) -> bool:
+        # NVIDIA's hosted API lists its models without a key but rejects chat
+        # with 401, so without a key it must not count as an available engine.
+        if self._host == self._default_host and not self._api_key:
+            return False
         try:
             resp = self._client.get(
                 f"{self._api_prefix}/health/ready",
