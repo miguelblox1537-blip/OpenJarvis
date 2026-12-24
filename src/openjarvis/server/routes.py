@@ -1238,6 +1238,13 @@ async def list_models(request: Request) -> ModelListResponse:
     if not model_ids:
         model_ids = await list_local_models()
 
+    # Cloud-only server (e.g. Render): nothing is installed locally, so an
+    # empty list would leave the web UI with no model and chat disabled. Offer
+    # the models of the cloud engine the server was started with.
+    active_model = getattr(request.app.state, "model", "")
+    if not model_ids and is_cloud_model(active_model):
+        model_ids = [m for m in all_ids if is_cloud_model(m)]
+
     # Keep embed-only models out of the chat model picker. They still work for
     # memory/retrieval via the embedder path; putting them in /v1/models made
     # the UI auto-select nomic-embed-text and fail every generation with 400.
@@ -1247,7 +1254,6 @@ async def list_models(request: Request) -> ModelListResponse:
     # chatModels[0] when it has no stored preference, so without this the
     # picker lands on whatever the engine happens to list first (e.g. a 1B
     # model) instead of [intelligence] default_model.
-    active_model = getattr(request.app.state, "model", "")
     if active_model and active_model in model_ids:
         model_ids = [active_model] + [m for m in model_ids if m != active_model]
 
